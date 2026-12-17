@@ -140,21 +140,35 @@ export const updateService = async (req, res, next) => {
 
 export const deleteService = async (req, res, next) => {
   try {
-    const service = await Service.findOneAndDelete({
-      _id: req.params.id,
-      workspace: req.user.workspaceId
-    });
+    const service = await Service.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        workspace: req.user.workspaceId,
+        isActive: true
+      },
+      {
+        $set: {
+          isActive: false
+        },
+        $unset: {
+          webhookSecretHash: ""
+        }
+      },
+      {
+        new: true
+      }
+    );
 
     if (!service) {
       return res.status(404).json({
         success: false,
-        message: "Service not found"
+        message: "Active service not found"
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: "Service deleted successfully"
+      message: "Service deactivated successfully"
     });
   } catch (error) {
     next(error);

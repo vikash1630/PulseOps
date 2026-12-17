@@ -11,6 +11,8 @@ import authRoutes from "./routes/auth.routes.js";
 import serviceRoutes from "./routes/service.routes.js";
 import incidentRoutes from "./routes/incident.routes.js";
 import webhookRoutes from "./routes/webhook.routes.js";
+import workspaceRoutes from "./routes/workspace.routes.js";
+import dashboardRoutes from "./routes/dashboard.routes.js";
 
 import healthRoutes from "./routes/health.routes.js";
 import {
@@ -52,6 +54,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/webhooks", webhookRoutes);
+app.use("/api/workspace", workspaceRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 
 // Handle invalid routes and errors
 app.use(notFound);
