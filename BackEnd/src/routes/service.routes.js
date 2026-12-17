@@ -9,6 +9,7 @@ import {
 } from "../controllers/service.controller.js";
 import authenticate from "../middleware/auth.middleware.js";
 import validate from "../middleware/validate.middleware.js";
+import authorizeAdmin from "../middleware/authorizeAdmin.middleware.js";
 import { createServiceSchema, updateServiceSchema } from "../validators/service.validator.js";
 
 const router = express.Router();
@@ -20,6 +21,9 @@ router.patch("/:id", authenticate, validate(updateServiceSchema), updateService)
 router.delete("/:id", authenticate, deleteService);
 
 router.use(authenticate)
-router.post("/:id/webhook-secret", generateServiceWebhook);
-
+router.post(
+  "/:id/webhook-secret",
+  authorizeAdmin,
+  generateServiceWebhook
+);
 export default router;
