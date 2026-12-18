@@ -5,6 +5,13 @@ import Workspace from "../models/workspace.model.js";
 
 const COOKIE_NAME = "pulseops_token";
 
+// Shared cookie options for setting and clearing authentication cookies
+const getCookieOptions = () => ({
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+});
+
 const generateToken = (user) => {
     return jwt.sign(
         {
@@ -21,9 +28,7 @@ const generateToken = (user) => {
 
 const setAuthCookie = (res, token) => {
     res.cookie(COOKIE_NAME, token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        ...getCookieOptions(),
         maxAge: 7 * 24 * 60 * 60 * 1000
     });
 };
@@ -115,82 +120,78 @@ export const register = async (req, res, next) => {
 };
 
 export const login = async (req, res, next) => {
-  try {
-    if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET is not configured");
-    }
-
-    const { email, password } = req.body;
-
-    const user = await User.findOne({ email }).select("+password");
-
-    if (!user || !user.isActive) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password"
-      });
-    }
-
-    const isPasswordValid = await user.comparePassword(password);
-
-    if (!isPasswordValid) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password"
-      });
-    }
-
-    const token = generateToken(user);
-    setAuthCookie(res, token);
-
-    return res.status(200).json({
-      success: true,
-      message: "Login successful",
-      data: {
-        user: {
-          id: user._id,
-          fullName: user.fullName,
-          email: user.email,
-          role: user.role,
-          workspace: user.workspace
+    try {
+        if (!process.env.JWT_SECRET) {
+            throw new Error("JWT_SECRET is not configured");
         }
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
+
+        const { email, password } = req.body;
+
+        const user = await User.findOne({ email }).select("+password");
+
+        if (!user || !user.isActive) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+        const isPasswordValid = await user.comparePassword(password);
+
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+        const token = generateToken(user);
+        setAuthCookie(res, token);
+
+        return res.status(200).json({
+            success: true,
+            message: "Login successful",
+            data: {
+                user: {
+                    id: user._id,
+                    fullName: user.fullName,
+                    email: user.email,
+                    role: user.role,
+                    workspace: user.workspace
+                }
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
 export const logout = (req, res) => {
-  res.clearCookie(COOKIE_NAME, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax"
-  });
+    res.clearCookie(COOKIE_NAME, getCookieOptions());
 
-  return res.status(200).json({
-    success: true,
-    message: "Logout successful"
-  });
+    return res.status(200).json({
+        success: true,
+        message: "Logout successful"
+    });
 };
 
 export const getMe = async (req, res, next) => {
-  try {
-    const user = await User.findById(req.user.userId)
-      .populate("workspace", "name");
+    try {
+        const user = await User.findById(req.user.userId)
+            .populate("workspace", "name");
 
-    if (!user || !user.isActive) {
-      return res.status(401).json({
-        success: false,
-        message: "User account not found or inactive"
-      });
+        if (!user || !user.isActive) {
+            return res.status(401).json({
+                success: false,
+                message: "User account not found or inactive"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            data: { user }
+        });
+    } catch (error) {
+        next(error);
     }
-
-    return res.status(200).json({
-      success: true,
-      data: { user }
-    });
-  } catch (error) {
-    next(error);
-  }
 };
