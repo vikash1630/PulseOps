@@ -1,4 +1,4 @@
-
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Activity, Building2, User, Mail, Lock } from "lucide-react";
@@ -13,7 +13,7 @@ export default function Register() {
     fullName: "",
     email: "",
     password: "",
-    workspaceName: ""
+    workspaceName: "",
   });
 
   const [error, setError] = useState("");
@@ -24,7 +24,7 @@ export default function Register() {
 
     setFormData((previous) => ({
       ...previous,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -39,11 +39,10 @@ export default function Register() {
         fullName: formData.fullName.trim(),
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
-        workspaceName: formData.workspaceName.trim()
+        workspaceName: formData.workspaceName.trim(),
       });
 
       navigate("/dashboard", { replace: true });
-
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
@@ -51,19 +50,22 @@ export default function Register() {
     }
   };
 
+  const [visible, setVisible] = useState(false);
   const inputClass =
     "w-full rounded-lg border border-slate-700 bg-slate-800 py-3 pl-11 pr-4 text-white outline-none transition placeholder:text-slate-500 focus:border-teal-500 disabled:opacity-60";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
+    <div className="access">
+      <div className="access-card">
+        <div className="signal" aria-hidden="true">
+          <svg viewBox="0 0 480 90" preserveAspectRatio="none">
+            <path d="M0 48H75l8 -7 8 7H126l10 14 12 -53 16 68 13 -29H303l8 -6 7 6h29l8 12 12 -42 12 54 10 -24H480" />
+          </svg>
+        </div>
 
-      <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-2xl md:p-9">
-
-        {/* Brand */}
         <div className="mb-8 text-center">
-
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-500/10 text-teal-400">
-            <Activity size={30} />
+          <div className="brand-mark mx-auto">
+            <Activity size={24} />
           </div>
 
           <h1 className="mt-4 text-3xl font-bold text-white">
@@ -71,12 +73,11 @@ export default function Register() {
           </h1>
 
           <p className="mt-2 text-sm text-slate-400">
-            Get started with PulseOps incident management.
+            Set up your team on PulseOps.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-
           {/* Full Name */}
           <div>
             <label
@@ -94,6 +95,7 @@ export default function Register() {
 
               <input
                 id="fullName"
+                autoComplete="name"
                 type="text"
                 name="fullName"
                 value={formData.fullName}
@@ -125,6 +127,7 @@ export default function Register() {
 
               <input
                 id="email"
+                autoComplete="email"
                 type="email"
                 name="email"
                 value={formData.email}
@@ -155,6 +158,7 @@ export default function Register() {
 
               <input
                 id="workspaceName"
+                autoComplete="organization"
                 type="text"
                 name="workspaceName"
                 value={formData.workspaceName}
@@ -190,7 +194,8 @@ export default function Register() {
 
               <input
                 id="password"
-                type="password"
+                type={visible ? "text" : "password"}
+                autoComplete="new-password"
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
@@ -201,11 +206,17 @@ export default function Register() {
                 disabled={loading}
                 className={inputClass}
               />
+              <button
+                className="reveal"
+                type="button"
+                aria-label={visible ? "Hide password" : "Show password"}
+                onClick={() => setVisible(!visible)}
+              >
+                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
-            <p className="mt-1 text-xs text-slate-500">
-              Minimum 8 characters.
-            </p>
+            <p className="mt-1 text-xs text-slate-500">Minimum 8 characters.</p>
           </div>
 
           {/* Error */}
@@ -227,7 +238,6 @@ export default function Register() {
           >
             {loading ? "Creating Workspace..." : "Create Account"}
           </button>
-
         </form>
 
         {/* Login Link */}
@@ -240,7 +250,6 @@ export default function Register() {
             Sign in
           </Link>
         </p>
-
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
-
+import { Search as SearchIcon } from "lucide-react";
+import Dialog from "../components/Dialog";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -12,7 +13,7 @@ import {
   UserRound,
   Clock,
   ArrowLeft,
-  Save
+  Save,
 } from "lucide-react";
 
 import {
@@ -21,7 +22,7 @@ import {
   createIncident,
   updateIncident,
   assignIncident,
-  getIncidentActivities
+  getIncidentActivities,
 } from "../services/incidentService";
 
 import { getServices } from "../services/serviceService";
@@ -33,28 +34,28 @@ const severityStyles = {
   critical: "bg-red-500/10 text-red-400",
   high: "bg-orange-500/10 text-orange-400",
   medium: "bg-yellow-500/10 text-yellow-400",
-  low: "bg-blue-500/10 text-blue-400"
+  low: "bg-blue-500/10 text-blue-400",
 };
 
 const statusStyles = {
   open: "bg-red-500/10 text-red-400",
   acknowledged: "bg-yellow-500/10 text-yellow-400",
   investigating: "bg-blue-500/10 text-blue-400",
-  resolved: "bg-emerald-500/10 text-emerald-400"
+  resolved: "bg-emerald-500/10 text-emerald-400",
 };
 
 const initialCreateData = {
   title: "",
   description: "",
   severity: "medium",
-  serviceId: ""
+  serviceId: "",
 };
 
 const formatDate = (date) =>
   new Date(date).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
-    year: "numeric"
+    year: "numeric",
   });
 
 const formatDateTime = (date) =>
@@ -63,7 +64,7 @@ const formatDateTime = (date) =>
     month: "short",
     year: "numeric",
     hour: "2-digit",
-    minute: "2-digit"
+    minute: "2-digit",
   });
 
 const titleCase = (value = "") =>
@@ -82,6 +83,7 @@ const Badge = ({ value, styles }) => (
 
 export default function Incidents() {
   const { user } = useAuth();
+  const [query, setQuery] = useState("");
 
   // Main data
   const [incidents, setIncidents] = useState([]);
@@ -92,7 +94,7 @@ export default function Incidents() {
   const [filters, setFilters] = useState({
     status: "",
     severity: "",
-    serviceId: ""
+    serviceId: "",
   });
 
   // Loading and messages
@@ -120,7 +122,7 @@ export default function Incidents() {
     title: "",
     description: "",
     severity: "medium",
-    status: "open"
+    status: "open",
   });
   const [editSaving, setEditSaving] = useState(false);
 
@@ -128,9 +130,7 @@ export default function Incidents() {
   const [selectedAssignee, setSelectedAssignee] = useState("");
   const [assignSaving, setAssignSaving] = useState(false);
 
-  const activeServices = services.filter(
-    (service) => service.isActive
-  );
+  const activeServices = services.filter((service) => service.isActive);
 
   const isAdmin = user?.role === "admin";
 
@@ -181,15 +181,13 @@ export default function Incidents() {
           if (active) {
             setMembers(
               (memberResponse.data.members || []).filter(
-                (member) => member.isActive
-              )
+                (member) => member.isActive,
+              ),
             );
           }
         } catch (err) {
           if (active) {
-            setMetadataError(
-              `Could not load team members: ${err.message}`
-            );
+            setMetadataError(`Could not load team members: ${err.message}`);
           }
         }
       }
@@ -206,7 +204,7 @@ export default function Incidents() {
   const handleOpenCreate = () => {
     setCreateData({
       ...initialCreateData,
-      serviceId: activeServices[0]?._id || ""
+      serviceId: activeServices[0]?._id || "",
     });
 
     setCreateError("");
@@ -228,7 +226,7 @@ export default function Incidents() {
 
     setCreateData((previous) => ({
       ...previous,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -244,7 +242,7 @@ export default function Incidents() {
       await createIncident({
         ...createData,
         title: createData.title.trim(),
-        description: createData.description.trim()
+        description: createData.description.trim(),
       });
 
       setShowCreateModal(false);
@@ -252,7 +250,6 @@ export default function Incidents() {
       setSuccessMessage("Incident created successfully.");
 
       await fetchIncidents();
-
     } catch (err) {
       setCreateError(err.message || "Failed to create incident");
     } finally {
@@ -277,10 +274,9 @@ export default function Incidents() {
         setActivities(activityResponse.activities || []);
       } catch (activityError) {
         setDetailsError(
-          `Incident loaded, but its activity timeline could not be loaded: ${activityError.message}`
+          `Incident loaded, but its activity timeline could not be loaded: ${activityError.message}`,
         );
       }
-
     } catch (err) {
       setDetailsError(err.message || "Failed to load incident");
     } finally {
@@ -312,7 +308,7 @@ export default function Incidents() {
       title: selectedIncident.title || "",
       description: selectedIncident.description || "",
       severity: selectedIncident.severity,
-      status: selectedIncident.status
+      status: selectedIncident.status,
     });
 
     setDetailsError("");
@@ -325,7 +321,7 @@ export default function Incidents() {
 
     setEditData((previous) => ({
       ...previous,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -343,7 +339,7 @@ export default function Incidents() {
       await updateIncident(selectedIncident._id, {
         ...editData,
         title: editData.title.trim(),
-        description: editData.description.trim()
+        description: editData.description.trim(),
       });
 
       setSuccessMessage("Incident updated successfully.");
@@ -352,7 +348,6 @@ export default function Incidents() {
       await loadIncidentDetails(selectedIncident._id);
 
       setDetailMode("view");
-
     } catch (err) {
       setDetailsError(err.message || "Failed to update incident");
     } finally {
@@ -369,9 +364,7 @@ export default function Incidents() {
       return;
     }
 
-    setSelectedAssignee(
-      selectedIncident.assignedTo?._id || ""
-    );
+    setSelectedAssignee(selectedIncident.assignedTo?._id || "");
 
     setDetailsError("");
     setDetailMode("assign");
@@ -391,10 +384,7 @@ export default function Incidents() {
       setDetailsError("");
       setSuccessMessage("");
 
-      await assignIncident(
-        selectedIncident._id,
-        selectedAssignee
-      );
+      await assignIncident(selectedIncident._id, selectedAssignee);
 
       setSuccessMessage("Incident assigned successfully.");
 
@@ -402,7 +392,6 @@ export default function Incidents() {
       await loadIncidentDetails(selectedIncident._id);
 
       setDetailMode("view");
-
     } catch (err) {
       setDetailsError(err.message || "Failed to assign incident");
     } finally {
@@ -416,7 +405,7 @@ export default function Incidents() {
 
     setFilters((previous) => ({
       ...previous,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -425,26 +414,32 @@ export default function Incidents() {
     setFilters({
       status: "",
       severity: "",
-      serviceId: ""
+      serviceId: "",
     });
   };
 
+  const term = query.trim().toLowerCase();
+  const results = term
+    ? incidents.filter((item) =>
+        [
+          item.title,
+          item.description,
+          item.service?.name,
+          item.assignedTo?.fullName,
+        ].some((value) => value?.toLowerCase().includes(term)),
+      )
+    : incidents;
   return (
-    <div className="min-h-screen p-6 md:p-10">
-
+    <div className="page">
       {/* Header */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-head mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-teal-400">
             <AlertTriangle size={18} />
-            <span className="text-sm font-medium">
-              Operations
-            </span>
+            <span className="text-sm font-medium">Operations</span>
           </div>
 
-          <h1 className="mt-2 text-3xl font-bold text-white">
-            Incidents
-          </h1>
+          <h1 className="mt-2 text-3xl font-bold text-white">Incidents</h1>
 
           <p className="mt-2 text-sm text-slate-400">
             Monitor, assign and manage incidents reported by your applications.
@@ -458,10 +453,7 @@ export default function Incidents() {
             disabled={loading}
             className="flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
           >
-            <RefreshCw
-              size={16}
-              className={loading ? "animate-spin" : ""}
-            />
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Refresh
           </button>
 
@@ -477,6 +469,11 @@ export default function Incidents() {
         </div>
       </div>
 
+      {!loading && !metadataError && activeServices.length === 0 && (
+        <p className="mb-4 text-sm text-slate-300">
+          An active service is required to create an incident.
+        </p>
+      )}
       {/* Success Message */}
       {successMessage && (
         <div className="mb-6 flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
@@ -504,13 +501,10 @@ export default function Incidents() {
         <div className="mb-4 flex items-center gap-2">
           <Filter size={17} className="text-teal-400" />
 
-          <h2 className="font-semibold text-white">
-            Filter Incidents
-          </h2>
+          <h2 className="font-semibold text-white">Filter Incidents</h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
           <div>
             <label
               htmlFor="status-filter"
@@ -576,7 +570,8 @@ export default function Incidents() {
 
               {services.map((service) => (
                 <option key={service._id} value={service._id}>
-                  {service.name}{!service.isActive ? " (Inactive)" : ""}
+                  {service.name}
+                  {!service.isActive ? " (Inactive)" : ""}
                 </option>
               ))}
             </select>
@@ -585,7 +580,10 @@ export default function Incidents() {
           <div className="flex items-end">
             <button
               type="button"
-              onClick={clearFilters}
+              onClick={() => {
+                setQuery("");
+                clearFilters();
+              }}
               className="w-full rounded-lg border border-slate-700 px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800"
             >
               Clear Filters
@@ -595,17 +593,26 @@ export default function Incidents() {
       </section>
 
       {/* Incident Count */}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap gap-3 items-center justify-between">
         <p className="text-sm text-slate-400">
           {loading
             ? "Loading incidents..."
-            : `${incidents.length} incidents found`}
+            : `${results.length} of ${incidents.length} incidents`}
         </p>
+        <label className="finder">
+          <SearchIcon size={17} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search incidents, services or assignees"
+            placeholder="Search incidents…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
       </div>
 
       {/* Incidents Table */}
       <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-
         {loading ? (
           <div className="p-12 text-center text-slate-400">
             Loading incidents...
@@ -626,18 +633,26 @@ export default function Incidents() {
           <div className="flex flex-col items-center p-12 text-center">
             <AlertTriangle size={36} className="text-slate-600" />
 
-            <p className="mt-4 font-medium text-white">
-              No incidents found
-            </p>
+            <p className="mt-4 font-medium text-white">No incidents found</p>
 
             <p className="mt-1 text-sm text-slate-400">
               Try changing your filters or create a new incident.
             </p>
           </div>
+        ) : results.length === 0 ? (
+          <div className="p-8 text-center text-slate-400" role="status">
+            No matching incidents.{" "}
+            <button
+              type="button"
+              className="text-teal-400"
+              onClick={() => setQuery("")}
+            >
+              Clear search
+            </button>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-
               <thead className="bg-slate-800/50 text-slate-400">
                 <tr>
                   <th className="px-5 py-4">Incident</th>
@@ -651,14 +666,20 @@ export default function Incidents() {
               </thead>
 
               <tbody>
-                {incidents.map((incident) => (
+                {results.map((incident) => (
                   <tr
                     key={incident._id}
                     className="border-t border-slate-800 transition hover:bg-slate-800/30"
                   >
                     <td className="px-5 py-4">
                       <p className="max-w-xs font-medium text-white">
-                        {incident.title}
+                        <button
+                          type="button"
+                          className="record-link"
+                          onClick={() => handleViewIncident(incident._id)}
+                        >
+                          {incident.title}
+                        </button>
                       </p>
 
                       <p className="mt-1 max-w-xs truncate text-xs text-slate-500">
@@ -666,33 +687,39 @@ export default function Incidents() {
                       </p>
                     </td>
 
-                    <td className="px-5 py-4 text-slate-300">
+                    <td
+                      data-label="Service"
+                      className="px-5 py-4 text-slate-300"
+                    >
                       {incident.service?.name || "Unknown service"}
                     </td>
 
-                    <td className="px-5 py-4">
+                    <td data-label="Severity" className="px-5 py-4">
                       <Badge
                         value={incident.severity}
                         styles={severityStyles}
                       />
                     </td>
 
-                    <td className="px-5 py-4">
-                      <Badge
-                        value={incident.status}
-                        styles={statusStyles}
-                      />
+                    <td data-label="Status" className="px-5 py-4">
+                      <Badge value={incident.status} styles={statusStyles} />
                     </td>
 
-                    <td className="px-5 py-4 text-slate-400">
+                    <td
+                      data-label="Assigned To"
+                      className="px-5 py-4 text-slate-400"
+                    >
                       {incident.assignedTo?.fullName || "Unassigned"}
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-4 text-slate-400">
+                    <td
+                      data-label="Created"
+                      className="whitespace-nowrap px-5 py-4 text-slate-400"
+                    >
                       {formatDate(incident.createdAt)}
                     </td>
 
-                    <td className="px-5 py-4 text-right">
+                    <td data-label="Action" className="px-5 py-4 text-right">
                       <button
                         type="button"
                         onClick={() => handleViewIncident(incident._id)}
@@ -713,7 +740,7 @@ export default function Incidents() {
       {/* CREATE INCIDENT MODAL */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4">
-          <div
+          <Dialog
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-incident-title"
@@ -744,10 +771,7 @@ export default function Incidents() {
               </button>
             </div>
 
-            <form
-              onSubmit={handleCreateIncident}
-              className="space-y-5 p-6"
-            >
+            <form onSubmit={handleCreateIncident} className="space-y-5 p-6">
               <div>
                 <label
                   htmlFor="incident-title"
@@ -866,20 +890,19 @@ export default function Incidents() {
                 </button>
               </div>
             </form>
-          </div>
+          </Dialog>
         </div>
       )}
 
       {/* INCIDENT DETAILS / EDIT / ASSIGN MODAL */}
       {showDetails && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4">
-          <div
+          <Dialog
             role="dialog"
             aria-modal="true"
             aria-labelledby="incident-details-title"
             className="my-auto w-full max-w-3xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
           >
-
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-800 p-6">
               <div>
@@ -910,7 +933,6 @@ export default function Incidents() {
             </div>
 
             <div className="max-h-[75vh] overflow-y-auto p-6">
-
               {detailsLoading ? (
                 <div className="p-12 text-center text-slate-400">
                   Loading incident details...
@@ -930,7 +952,6 @@ export default function Incidents() {
                   {/* VIEW MODE */}
                   {detailMode === "view" && (
                     <div className="space-y-6">
-
                       <div>
                         <div className="mb-3 flex flex-wrap items-center gap-2">
                           <Badge
@@ -949,19 +970,18 @@ export default function Incidents() {
                         </h3>
 
                         <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-400">
-                          {selectedIncident.description || "No description provided."}
+                          {selectedIncident.description ||
+                            "No description provided."}
                         </p>
                       </div>
 
                       {/* Incident Information */}
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
                         <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4">
-                          <p className="text-xs text-slate-500">
-                            Service
-                          </p>
+                          <p className="text-xs text-slate-500">Service</p>
                           <p className="mt-2 font-medium text-white">
-                            {selectedIncident.service?.name || "Unknown service"}
+                            {selectedIncident.service?.name ||
+                              "Unknown service"}
                           </p>
                           <p className="mt-1 text-xs capitalize text-slate-400">
                             {selectedIncident.service?.environment || ""}
@@ -969,30 +989,27 @@ export default function Incidents() {
                         </div>
 
                         <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4">
-                          <p className="text-xs text-slate-500">
-                            Assigned To
-                          </p>
+                          <p className="text-xs text-slate-500">Assigned To</p>
                           <p className="mt-2 font-medium text-white">
-                            {selectedIncident.assignedTo?.fullName || "Unassigned"}
+                            {selectedIncident.assignedTo?.fullName ||
+                              "Unassigned"}
                           </p>
                           <p className="mt-1 text-xs text-slate-400">
-                            {selectedIncident.assignedTo?.email || "No assignee"}
+                            {selectedIncident.assignedTo?.email ||
+                              "No assignee"}
                           </p>
                         </div>
 
                         <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4">
-                          <p className="text-xs text-slate-500">
-                            Created By
-                          </p>
+                          <p className="text-xs text-slate-500">Created By</p>
                           <p className="mt-2 font-medium text-white">
-                            {selectedIncident.createdBy?.fullName || "External webhook"}
+                            {selectedIncident.createdBy?.fullName ||
+                              "External webhook"}
                           </p>
                         </div>
 
                         <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4">
-                          <p className="text-xs text-slate-500">
-                            Created At
-                          </p>
+                          <p className="text-xs text-slate-500">Created At</p>
                           <p className="mt-2 font-medium text-white">
                             {formatDateTime(selectedIncident.createdAt)}
                           </p>
@@ -1008,12 +1025,10 @@ export default function Incidents() {
                             </p>
                           </div>
                         )}
-
                       </div>
 
                       {/* Detail Actions */}
                       <div className="flex flex-wrap justify-end gap-3 border-t border-slate-800 pt-5">
-
                         <button
                           type="button"
                           onClick={handleCloseDetails}
@@ -1041,7 +1056,6 @@ export default function Incidents() {
                             Assign Incident
                           </button>
                         )}
-
                       </div>
 
                       {/* ACTIVITY TIMELINE */}
@@ -1074,16 +1088,21 @@ export default function Incidents() {
 
                                 <div className="min-w-0 flex-1 pb-3">
                                   <p className="text-sm font-semibold text-white">
-                                    {titleCase(activity.action).replaceAll("_", " ")}
+                                    {titleCase(activity.action).replaceAll(
+                                      "_",
+                                      " ",
+                                    )}
                                   </p>
 
                                   <p className="mt-1 text-sm text-slate-400">
-                                    {activity.details || "Incident activity recorded"}
+                                    {activity.details ||
+                                      "Incident activity recorded"}
                                   </p>
 
-                                  {["status_changed", "severity_changed"].includes(
-                                    activity.action
-                                  ) && (
+                                  {[
+                                    "status_changed",
+                                    "severity_changed",
+                                  ].includes(activity.action) && (
                                     <p className="mt-2 text-xs text-slate-500">
                                       {activity.oldValue || "—"}
                                       {" → "}
@@ -1092,7 +1111,9 @@ export default function Incidents() {
                                   )}
 
                                   <p className="mt-2 text-xs text-slate-500">
-                                    By {activity.performedBy?.fullName || "External system"}
+                                    By{" "}
+                                    {activity.performedBy?.fullName ||
+                                      "External system"}
                                     {" · "}
                                     {formatDateTime(activity.createdAt)}
                                   </p>
@@ -1107,10 +1128,7 @@ export default function Incidents() {
 
                   {/* EDIT MODE */}
                   {detailMode === "edit" && (
-                    <form
-                      onSubmit={handleUpdateIncident}
-                      className="space-y-5"
-                    >
+                    <form onSubmit={handleUpdateIncident} className="space-y-5">
                       <div>
                         <label
                           htmlFor="edit-title"
@@ -1225,14 +1243,9 @@ export default function Incidents() {
 
                   {/* ASSIGN MODE */}
                   {detailMode === "assign" && (
-                    <form
-                      onSubmit={handleAssignIncident}
-                      className="space-y-5"
-                    >
+                    <form onSubmit={handleAssignIncident} className="space-y-5">
                       <div className="rounded-lg border border-slate-800 bg-slate-800/30 p-4">
-                        <p className="text-xs text-slate-500">
-                          Incident
-                        </p>
+                        <p className="text-xs text-slate-500">Incident</p>
 
                         <p className="mt-2 font-medium text-white">
                           {selectedIncident.title}
@@ -1255,9 +1268,7 @@ export default function Incidents() {
                           disabled={assignSaving}
                           className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-teal-500"
                         >
-                          <option value="">
-                            Select a workspace member
-                          </option>
+                          <option value="">Select a workspace member</option>
 
                           {members.map((member) => (
                             <option key={member.id} value={member.id}>
@@ -1291,12 +1302,10 @@ export default function Incidents() {
                   )}
                 </>
               ) : null}
-
             </div>
-          </div>
+          </Dialog>
         </div>
       )}
-
     </div>
   );
 }

@@ -27,7 +27,6 @@ function App() {
           <Route path="/incidents" element={<Incidents />} />
 
           <Route path="/team" element={<Team />} />
-
         </Route>
       </Route>
 
@@ -36,6 +35,5 @@ function App() {
     </Routes>
   );
 }
-
 
 export default App;

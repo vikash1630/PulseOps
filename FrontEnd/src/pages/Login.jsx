@@ -1,4 +1,4 @@
-
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Activity, Mail, Lock } from "lucide-react";
@@ -11,7 +11,7 @@ export default function Login() {
 
   const [formData, setFormData] = useState({
     email: "",
-    password: ""
+    password: "",
   });
 
   const [error, setError] = useState("");
@@ -22,7 +22,7 @@ export default function Login() {
 
     setFormData((previous) => ({
       ...previous,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -35,11 +35,10 @@ export default function Login() {
     try {
       await login({
         email: formData.email.trim().toLowerCase(),
-        password: formData.password
+        password: formData.password,
       });
 
       navigate("/dashboard", { replace: true });
-
     } catch (err) {
       setError(err.message || "Login failed. Please try again.");
     } finally {
@@ -47,34 +46,31 @@ export default function Login() {
     }
   };
 
+  const [visible, setVisible] = useState(false);
   const inputClass =
     "w-full rounded-lg border border-slate-700 bg-slate-800 py-3 pl-11 pr-4 text-white outline-none transition placeholder:text-slate-500 focus:border-teal-500 disabled:opacity-60";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
+    <div className="access">
+      <div className="access-card">
+        <div className="signal" aria-hidden="true">
+          <svg viewBox="0 0 480 90" preserveAspectRatio="none">
+            <path d="M0 48H75l8 -7 8 7H126l10 14 12 -53 16 68 13 -29H303l8 -6 7 6h29l8 12 12 -42 12 54 10 -24H480" />
+          </svg>
+        </div>
 
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
-
-        {/* Brand */}
         <div className="mb-8 text-center">
-
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-500/10 text-teal-400">
-            <Activity size={30} />
+          <div className="brand-mark mx-auto">
+            <Activity size={24} />
           </div>
 
-          <h1 className="mt-4 text-3xl font-bold text-white">
-            PulseOps
-          </h1>
+          <h1 className="mt-4 text-3xl font-bold text-white">PulseOps</h1>
 
-          <p className="mt-2 text-slate-400">
-            Sign in to manage your incidents
-          </p>
-
+          <p className="mt-2 text-slate-400">Sign in to your workspace</p>
         </div>
 
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
-
           {/* Email */}
           <div>
             <label
@@ -92,6 +88,7 @@ export default function Login() {
 
               <input
                 id="email"
+                autoComplete="email"
                 type="email"
                 name="email"
                 value={formData.email}
@@ -121,7 +118,8 @@ export default function Login() {
 
               <input
                 id="password"
-                type="password"
+                type={visible ? "text" : "password"}
+                autoComplete="current-password"
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
@@ -130,6 +128,14 @@ export default function Login() {
                 disabled={loading}
                 className={inputClass}
               />
+              <button
+                className="reveal"
+                type="button"
+                aria-label={visible ? "Hide password" : "Show password"}
+                onClick={() => setVisible(!visible)}
+              >
+                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
           </div>
 
@@ -148,7 +154,6 @@ export default function Login() {
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
-
         </form>
 
         {/* Registration Link */}
@@ -161,9 +166,7 @@ export default function Login() {
             Create Workspace
           </Link>
         </p>
-
       </div>
-
     </div>
   );
 }

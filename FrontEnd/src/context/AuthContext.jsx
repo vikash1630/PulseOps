@@ -1,15 +1,10 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 import {
   loginUser,
   registerUser,
   logoutUser,
-  getCurrentUser
+  getCurrentUser,
 } from "../services/authService";
 
 const AuthContext = createContext(null);
@@ -73,7 +68,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         register,
-        logout
+        logout,
       }}
     >
       {children}

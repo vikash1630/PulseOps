@@ -1,4 +1,5 @@
-
+import { Search as SearchIcon } from "lucide-react";
+import Dialog from "../components/Dialog";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -11,7 +12,7 @@ import {
   Trash2,
   KeyRound,
   Copy,
-  Check
+  Check,
 } from "lucide-react";
 
 import {
@@ -19,7 +20,7 @@ import {
   createService,
   updateService,
   deleteService,
-  generateServiceWebhook
+  generateServiceWebhook,
 } from "../services/serviceService";
 
 import { useAuth } from "../context/AuthContext";
@@ -27,24 +28,25 @@ import { useAuth } from "../context/AuthContext";
 const environmentStyles = {
   production: "bg-emerald-500/10 text-emerald-400",
   staging: "bg-yellow-500/10 text-yellow-400",
-  development: "bg-blue-500/10 text-blue-400"
+  development: "bg-blue-500/10 text-blue-400",
 };
 
 const initialFormData = {
   name: "",
   description: "",
-  environment: "production"
+  environment: "production",
 };
 
 const formatDate = (date) =>
   new Date(date).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
-    year: "numeric"
+    year: "numeric",
   });
 
 export default function Services() {
   const { user } = useAuth();
+  const [query, setQuery] = useState("");
 
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -104,7 +106,7 @@ export default function Services() {
     setFormData({
       name: service.name,
       description: service.description || "",
-      environment: service.environment
+      environment: service.environment,
     });
 
     setFormError("");
@@ -127,7 +129,7 @@ export default function Services() {
 
     setFormData((previous) => ({
       ...previous,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -144,7 +146,7 @@ export default function Services() {
       const payload = {
         name: formData.name.trim(),
         description: formData.description.trim(),
-        environment: formData.environment
+        environment: formData.environment,
       };
 
       if (editingService) {
@@ -160,7 +162,6 @@ export default function Services() {
       setFormData(initialFormData);
 
       await fetchServices();
-
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -171,7 +172,7 @@ export default function Services() {
   // Deactivate service
   const handleDeactivate = async (service) => {
     const confirmed = window.confirm(
-      `Are you sure you want to deactivate "${service.name}"?\n\nHistorical incidents will be preserved, but webhook alerts will no longer be accepted.`
+      `Are you sure you want to deactivate "${service.name}"?\n\nHistorical incidents will be preserved, but webhook alerts will no longer be accepted.`,
     );
 
     if (!confirmed) return;
@@ -183,12 +184,9 @@ export default function Services() {
 
       await deleteService(service._id);
 
-      setSuccessMessage(
-        `${service.name} was deactivated successfully.`
-      );
+      setSuccessMessage(`${service.name} was deactivated successfully.`);
 
       await fetchServices();
-
     } catch (err) {
       setError(err.message);
     } finally {
@@ -199,7 +197,7 @@ export default function Services() {
   // Generate or rotate webhook secret
   const handleGenerateWebhook = async (service) => {
     const confirmed = window.confirm(
-      `Generate a webhook secret for "${service.name}"?\n\nIf a secret already exists, generating a new one will immediately invalidate the previous secret.`
+      `Generate a webhook secret for "${service.name}"?\n\nIf a secret already exists, generating a new one will immediately invalidate the previous secret.`,
     );
 
     if (!confirmed) return;
@@ -220,7 +218,6 @@ export default function Services() {
       setWebhookSecret(response.webhookSecret);
       setCopyMessage("");
       setShowWebhookModal(true);
-
     } catch (err) {
       setWebhookActionError(err.message);
     } finally {
@@ -234,9 +231,7 @@ export default function Services() {
       await navigator.clipboard.writeText(webhookSecret);
       setCopyMessage("Secret copied successfully.");
     } catch {
-      setCopyMessage(
-        "Copy failed. Select the secret and copy it manually."
-      );
+      setCopyMessage("Copy failed. Select the secret and copy it manually.");
     }
   };
 
@@ -248,26 +243,27 @@ export default function Services() {
     setCopyMessage("");
   };
 
-  const activeCount = services.filter(
-    (service) => service.isActive
-  ).length;
+  const activeCount = services.filter((service) => service.isActive).length;
 
+  const term = query.trim().toLowerCase();
+  const results = term
+    ? services.filter((item) =>
+        [item.name, item.description, item.environment].some((value) =>
+          value?.toLowerCase().includes(term),
+        ),
+      )
+    : services;
   return (
-    <div className="min-h-screen p-6 md:p-10">
-
+    <div className="page">
       {/* Header */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-head mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-teal-400">
             <Boxes size={18} />
-            <span className="text-sm font-medium">
-              Infrastructure
-            </span>
+            <span className="text-sm font-medium">Infrastructure</span>
           </div>
 
-          <h1 className="mt-2 text-3xl font-bold text-white">
-            Services
-          </h1>
+          <h1 className="mt-2 text-3xl font-bold text-white">Services</h1>
 
           <p className="mt-2 text-sm text-slate-400">
             Manage the services connected to your workspace.
@@ -281,10 +277,7 @@ export default function Services() {
             disabled={loading}
             className="flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
           >
-            <RefreshCw
-              size={16}
-              className={loading ? "animate-spin" : ""}
-            />
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Refresh
           </button>
 
@@ -324,7 +317,7 @@ export default function Services() {
       )}
 
       {/* Summary */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="stats mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
           <p className="text-sm text-slate-400">Total Services</p>
           <p className="mt-2 text-3xl font-bold text-white">
@@ -342,13 +335,23 @@ export default function Services() {
 
       {/* Services Table */}
       <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-        <div className="border-b border-slate-800 p-5">
-          <h2 className="font-semibold text-white">
-            All Services
-          </h2>
-          <p className="mt-1 text-sm text-slate-400">
-            Services registered in this workspace.
-          </p>
+        <div className="list-head">
+          <div>
+            <h2 className="font-semibold text-white">All Services</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Services registered in this workspace.
+            </p>
+          </div>
+          <label className="finder">
+            <SearchIcon size={17} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search services or environments"
+              placeholder="Search services or environments"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
         </div>
 
         {loading ? (
@@ -358,12 +361,21 @@ export default function Services() {
         ) : services.length === 0 ? (
           <div className="flex flex-col items-center p-12 text-center">
             <Server size={36} className="text-slate-600" />
-            <p className="mt-4 font-medium text-white">
-              No services found
-            </p>
+            <p className="mt-4 font-medium text-white">No services found</p>
             <p className="mt-1 text-sm text-slate-400">
               Add your first service to get started.
             </p>
+          </div>
+        ) : results.length === 0 ? (
+          <div className="p-8 text-center text-slate-400" role="status">
+            No matching services.{" "}
+            <button
+              type="button"
+              className="text-teal-400"
+              onClick={() => setQuery("")}
+            >
+              Clear search
+            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -379,21 +391,19 @@ export default function Services() {
               </thead>
 
               <tbody>
-                {services.map((service) => (
+                {results.map((service) => (
                   <tr
                     key={service._id}
                     className="border-t border-slate-800 transition hover:bg-slate-800/30"
                   >
                     <td className="px-5 py-4">
-                      <p className="font-medium text-white">
-                        {service.name}
-                      </p>
+                      <p className="font-medium text-white">{service.name}</p>
                       <p className="mt-1 max-w-xs truncate text-xs text-slate-500">
                         {service.description || "No description"}
                       </p>
                     </td>
 
-                    <td className="px-5 py-4">
+                    <td data-label="Environment" className="px-5 py-4">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
                           environmentStyles[service.environment] ||
@@ -404,7 +414,7 @@ export default function Services() {
                       </span>
                     </td>
 
-                    <td className="px-5 py-4">
+                    <td data-label="Status" className="px-5 py-4">
                       {service.isActive ? (
                         <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
                           Active
@@ -416,11 +426,14 @@ export default function Services() {
                       )}
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-4 text-slate-400">
+                    <td
+                      data-label="Created"
+                      className="whitespace-nowrap px-5 py-4 text-slate-400"
+                    >
                       {formatDate(service.createdAt)}
                     </td>
 
-                    <td className="px-5 py-4">
+                    <td data-label="Actions" className="px-5 py-4">
                       <div className="flex justify-end gap-2">
                         {service.isActive ? (
                           <>
@@ -434,7 +447,10 @@ export default function Services() {
                                 className="rounded-lg p-2 text-slate-400 transition hover:bg-purple-500/10 hover:text-purple-400 disabled:opacity-50"
                               >
                                 {generatingWebhookId === service._id ? (
-                                  <RefreshCw size={17} className="animate-spin" />
+                                  <RefreshCw
+                                    size={17}
+                                    className="animate-spin"
+                                  />
                                 ) : (
                                   <KeyRound size={17} />
                                 )}
@@ -482,7 +498,7 @@ export default function Services() {
       {/* Create / Edit Service Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div
+          <Dialog
             role="dialog"
             aria-modal="true"
             aria-labelledby="service-modal-title"
@@ -610,14 +626,14 @@ export default function Services() {
                 </button>
               </div>
             </form>
-          </div>
+          </Dialog>
         </div>
       )}
 
       {/* Webhook Secret Modal */}
       {showWebhookModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div
+          <Dialog
             role="dialog"
             aria-modal="true"
             aria-labelledby="webhook-modal-title"
@@ -658,8 +674,8 @@ export default function Services() {
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-amber-300/80">
                   This is the only time the original secret will be displayed.
-                  Once you close this window, it cannot be retrieved.
-                  Generating another secret will invalidate this one.
+                  Once you close this window, it cannot be retrieved. Generating
+                  another secret will invalidate this one.
                 </p>
               </div>
 
@@ -708,10 +724,9 @@ export default function Services() {
                   Integration security
                 </p>
                 <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                  Store this secret securely on the customer's backend.
-                  Send it through the x-webhook-secret HTTP header.
-                  Never expose it in browser-side JavaScript or commit it
-                  to GitHub.
+                  Store this secret securely on the customer's backend. Send it
+                  through the x-webhook-secret HTTP header. Never expose it in
+                  browser-side JavaScript or commit it to GitHub.
                 </p>
               </div>
 
@@ -723,10 +738,9 @@ export default function Services() {
                 I've Saved the Secret
               </button>
             </div>
-          </div>
+          </Dialog>
         </div>
       )}
-
     </div>
   );
 }

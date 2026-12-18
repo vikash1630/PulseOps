@@ -7,7 +7,9 @@ const ProtectedRoute = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-slate-500">Loading PulseOps...</p>
+        <p className="wait" role="status">
+          Loading PulseOps…
+        </p>
       </div>
     );
   }

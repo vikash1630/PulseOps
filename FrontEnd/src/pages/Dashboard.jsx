@@ -1,3 +1,12 @@
+import { Link } from "react-router-dom";
+import {
+  ArrowUpRight,
+  RefreshCw,
+  Layers,
+  CircleAlert,
+  CircleCheck,
+  Boxes,
+} from "lucide-react";
 
 import { useEffect, useState } from "react";
 import { getDashboardMetrics } from "../services/dashboardService";
@@ -7,21 +16,21 @@ const severityStyles = {
   critical: "bg-red-500/10 text-red-400",
   high: "bg-orange-500/10 text-orange-400",
   medium: "bg-yellow-500/10 text-yellow-400",
-  low: "bg-blue-500/10 text-blue-400"
+  low: "bg-blue-500/10 text-blue-400",
 };
 
 const statusStyles = {
   open: "bg-red-500/10 text-red-400",
   acknowledged: "bg-yellow-500/10 text-yellow-400",
   investigating: "bg-blue-500/10 text-blue-400",
-  resolved: "bg-emerald-500/10 text-emerald-400"
+  resolved: "bg-emerald-500/10 text-emerald-400",
 };
 
 const formatDate = (date) =>
   new Date(date).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
-    year: "numeric"
+    year: "numeric",
   });
 
 export default function Dashboard() {
@@ -31,6 +40,13 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [revision, setRevision] = useState(0);
+  const [selected, setSelected] = useState("");
+  function refresh() {
+    setLoading(true);
+    setError("");
+    setRevision((value) => value + 1);
+  }
   useEffect(() => {
     let active = true;
 
@@ -43,7 +59,7 @@ export default function Dashboard() {
           setError("");
         }
       } catch (err) {
-        if (active) setError(err.message);
+        if (active) setError(err.message || "Unable to load dashboard.");
       } finally {
         if (active) setLoading(false);
       }
@@ -54,128 +70,193 @@ export default function Dashboard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [revision]);
 
-  if (loading) {
+  if (!dashboard) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
-        Loading dashboard...
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-slate-950 p-8 text-white">
-        <p className="text-red-400">{error}</p>
+      <div className="grid min-h-[70vh] place-items-center">
+        {loading ? (
+          <p className="wait" role="status">
+            Loading dashboard…
+          </p>
+        ) : (
+          <div role="alert">
+            {error}{" "}
+            <button className="text-teal-400" onClick={refresh}>
+              Try again
+            </button>
+          </div>
+        )}
       </div>
     );
   }
 
   const { summary, severityBreakdown, recentIncidents } = dashboard;
-
   const metrics = [
-    {
-      label: "Total Incidents",
-      value: summary.totalIncidents,
-      color: "text-white"
-    },
-    {
-      label: "Open Incidents",
-      value: summary.openIncidents,
-      color: "text-orange-400"
-    },
-    {
-      label: "Resolved Incidents",
-      value: summary.resolvedIncidents,
-      color: "text-emerald-400"
-    },
-    {
-      label: "Active Services",
-      value: summary.totalServices,
-      color: "text-teal-400"
-    }
+    [
+      "Total incidents",
+      summary.totalIncidents,
+      Layers,
+      "#a9a3ff",
+      "/incidents",
+    ],
+    [
+      "Open incidents",
+      summary.openIncidents,
+      CircleAlert,
+      "#ffac72",
+      "/incidents",
+    ],
+    [
+      "Resolved incidents",
+      summary.resolvedIncidents,
+      CircleCheck,
+      "#55dfbb",
+      "/incidents",
+    ],
+    ["Total services", summary.totalServices, Boxes, "#80bdff", "/services"],
   ];
-
+  const colors = {
+    critical: "#ff7386",
+    high: "#ffac72",
+    medium: "#f7d269",
+    low: "#80bdff",
+  };
+  const entries = Object.entries(severityBreakdown);
+  const total = entries.reduce((sum, [, n]) => sum + Number(n), 0);
+  let offset = 0;
+  const slices = entries.map(([key, n]) => {
+    const share = total ? (n / total) * 100 : 0;
+    const slice = {
+      key,
+      n,
+      share,
+      start: offset,
+      color: colors[key] || "#aea8ff",
+    };
+    offset += share;
+    return slice;
+  });
+  const active = slices.find((item) => item.key === selected);
+  const shown = active
+    ? recentIncidents.filter((item) => item.severity === selected)
+    : recentIncidents;
   return (
-    <main className="min-h-screen bg-slate-950 p-6 text-white md:p-10">
-
-      {/* Header */}
-      <header className="mb-8">
-        <p className="text-sm text-teal-400">Overview</p>
-
-        <h1 className="mt-1 text-3xl font-bold">
-          Welcome back, {user?.fullName}
-        </h1>
-
-        <p className="mt-2 text-slate-400">
-          Here's what's happening in your workspace.
-        </p>
-      </header>
-
-      {/* Summary Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric) => (
-          <div
-            key={metric.label}
-            className="rounded-xl border border-slate-800 bg-slate-900 p-5"
-          >
-            <p className="text-sm text-slate-400">
-              {metric.label}
-            </p>
-
-            <p className={`mt-3 text-3xl font-bold ${metric.color}`}>
-              {metric.value}
-            </p>
+    <div className="page">
+      <header className="page-head mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-teal-400">
+            <Layers size={17} />
+            Dashboard
           </div>
-        ))}
-      </section>
-
-      {/* Severity Breakdown */}
-      <section className="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-6">
-        <h2 className="text-lg font-semibold">
-          Incidents by Severity
-        </h2>
-
-        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {Object.entries(severityBreakdown).map(([severity, count]) => (
-            <div
-              key={severity}
-              className="rounded-lg border border-slate-800 p-4"
-            >
-              <p className="text-sm capitalize text-slate-400">
-                {severity}
-              </p>
-
-              <p className="mt-2 text-2xl font-bold">
-                {count}
-              </p>
-
-              <span
-                className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-medium capitalize ${severityStyles[severity]}`}
-              >
-                {severity}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Recent Incidents */}
-      <section className="mt-8 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-        <div className="border-b border-slate-800 p-6">
-          <h2 className="text-lg font-semibold">
-            Recent Incidents
-          </h2>
-
-          <p className="mt-1 text-sm text-slate-400">
-            Latest incidents reported in your workspace.
+          <h1 className="mt-2 text-3xl font-bold">Incident overview</h1>
+          <p className="mt-2 text-sm text-slate-400">
+            {user?.workspace?.name || "My Workspace"} · {user?.fullName}
           </p>
         </div>
-
-        {recentIncidents.length === 0 ? (
-          <p className="p-8 text-center text-slate-400">
-            No incidents found.
+        <button
+          className="flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2.5 text-sm"
+          onClick={refresh}
+          disabled={loading}
+        >
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </header>
+      {error && (
+        <p role="alert" className="mb-4 text-red-400">
+          {error} Showing previous data.
+        </p>
+      )}
+      <div className="metrics">
+        {metrics.map(([label, count, Icon, color, to]) => (
+          <Link
+            to={to}
+            className="panel metric"
+            key={label}
+            style={{ "--tone": color }}
+          >
+            <span>
+              <Icon size={17} />
+              {label}
+            </span>
+            <strong>{count}</strong>
+            <ArrowUpRight size={17} />
+          </Link>
+        ))}
+      </div>
+      <section className="panel breakdown">
+        <div className="severity-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="51" stroke="#273143" />
+            {slices.map(
+              ({ key, start, share, color }) =>
+                share > 0 && (
+                  <circle
+                    key={key}
+                    cx="60"
+                    cy="60"
+                    r="51"
+                    pathLength="100"
+                    stroke={color}
+                    opacity={active && selected !== key ? 0.2 : 1}
+                    strokeDasharray={
+                      Math.max(share * 0.85, share - 0.55) + " 100"
+                    }
+                    strokeDashoffset={-start}
+                  />
+                ),
+            )}
+          </svg>
+          <div>
+            <strong>{active ? active.n : total}</strong>
+            {active ? active.key : "Incidents"}
+          </div>
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2>Incidents by severity</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Select a severity to filter recent incidents.
+          </p>
+          <div className="legend">
+            {slices.map(({ key, n, share, color }) => (
+              <button
+                key={key}
+                style={{ "--tone": color }}
+                aria-pressed={key === selected}
+                onClick={() => setSelected(selected === key ? "" : key)}
+              >
+                <span>{key}</span>
+                <b>{n}</b>
+                <small>{Math.round(share)}%</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="panel overflow-hidden">
+        <div className="list-head">
+          <h2>Recent incidents</h2>
+          {active && (
+            <button
+              className="text-sm text-teal-400"
+              onClick={() => setSelected("")}
+            >
+              Clear filter
+            </button>
+          )}
+          <Link
+            className="flex items-center gap-1 text-sm text-teal-400"
+            to="/incidents"
+          >
+            View all <ArrowUpRight size={16} />
+          </Link>
+        </div>
+        {shown.length === 0 ? (
+          <p role="status" className="p-8 text-center text-slate-400">
+            {active
+              ? "No recent incidents at this severity."
+              : "No recent incidents."}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -191,20 +272,18 @@ export default function Dashboard() {
               </thead>
 
               <tbody>
-                {recentIncidents.map((incident) => (
-                  <tr
-                    key={incident._id}
-                    className="border-t border-slate-800"
-                  >
-                    <td className="px-6 py-4 font-medium">
-                      {incident.title}
-                    </td>
+                {shown.map((incident) => (
+                  <tr key={incident._id} className="border-t border-slate-800">
+                    <td className="px-6 py-4 font-medium">{incident.title}</td>
 
-                    <td className="px-6 py-4 text-slate-400">
+                    <td
+                      data-label="Service"
+                      className="px-6 py-4 text-slate-400"
+                    >
                       {incident.service?.name || "Unknown service"}
                     </td>
 
-                    <td className="px-6 py-4">
+                    <td data-label="Severity" className="px-6 py-4">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${severityStyles[incident.severity]}`}
                       >
@@ -212,7 +291,7 @@ export default function Dashboard() {
                       </span>
                     </td>
 
-                    <td className="px-6 py-4">
+                    <td data-label="Status" className="px-6 py-4">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${statusStyles[incident.status]}`}
                       >
@@ -220,7 +299,10 @@ export default function Dashboard() {
                       </span>
                     </td>
 
-                    <td className="whitespace-nowrap px-6 py-4 text-slate-400">
+                    <td
+                      data-label="Created"
+                      className="whitespace-nowrap px-6 py-4 text-slate-400"
+                    >
                       {formatDate(incident.createdAt)}
                     </td>
                   </tr>
@@ -230,7 +312,6 @@ export default function Dashboard() {
           </div>
         )}
       </section>
-
-    </main>
+    </div>
   );
 }
